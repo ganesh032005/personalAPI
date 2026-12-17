@@ -8,8 +8,12 @@ Needs:
   - the personal API running
   - the API_KEY environment variable set to the same key the API was started with
 
+Schedule it on Windows with Task Scheduler (every 15 minutes), or on macOS/Linux with cron:
+  */15 * * * * API_KEY=... python /path/to/laptop_screen_time.py
+
 Optional environment variables: API_URL, AW_URL, DEVICE_NAME
 """
+
 import os
 import sys
 from datetime import datetime
@@ -49,7 +53,7 @@ def main():
     try:
         minutes = round(active_minutes_today(now))
         r = httpx.post(
-            f"{API_URL}/log",
+            f"{API_URL}/api/log",
             headers={"X-API-Key": API_KEY},
             json={
                 "metric": "screen_time_min",

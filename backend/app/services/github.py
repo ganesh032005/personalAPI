@@ -1,8 +1,13 @@
 """Public GitHub data for a user, cached so the API doesn't burn rate limits.
 
 Works without a token (60 requests/hour). Set GITHUB_TOKEN for 5,000/hour.
+If GitHub is down or rate-limited, the last good response is served (stale)
+instead of an error.
 """
-import os
+
+from __future__ import annotations
+
+import threading
 import time
 from collections import Counter
 from datetime import date, timedelta
@@ -11,12 +16,18 @@ import httpx
 
 API = "https://api.github.com"
 TTL_SECONDS = 600
+
 _cache: dict[str, tuple[float, object]] = {}
+_lock = threading.Lock()
 
 
-def _get(path: str, params: dict | None = None):
+def clear_cache() -> None:
+    with _lock:
+        _cache.clear()
+
+
+def _get(path: str, token: str | None, params: dict | None = None):
     headers = {"Accept": "application/vnd.github+json", "User-Agent": "personal-api"}
-    token = os.environ.get("GITHUB_TOKEN")
     if token:
         headers["Authorization"] = f"Bearer {token}"
     r = httpx.get(API + path, params=params, headers=headers, timeout=10)
@@ -25,17 +36,24 @@ def _get(path: str, params: dict | None = None):
 
 
 def _cached(key: str, fn):
-    hit = _cache.get(key)
+    with _lock:
+        hit = _cache.get(key)
     if hit and time.time() - hit[0] < TTL_SECONDS:
         return hit[1]
-    value = fn()
-    _cache[key] = (time.time(), value)
+    try:
+        value = fn()
+    except httpx.HTTPError:
+        if hit:  # serve stale data rather than failing
+            return hit[1]
+        raise
+    with _lock:
+        _cache[key] = (time.time(), value)
     return value
 
 
-def repos(username: str) -> list[dict]:
+def repos(username: str, token: str | None = None) -> list[dict]:
     def load():
-        raw = _get(f"/users/{username}/repos", {"per_page": 100, "sort": "pushed"})
+        raw = _get(f"/users/{username}/repos", token, {"per_page": 100, "sort": "pushed"})
         return [
             {
                 "name": r["name"],
@@ -46,6 +64,7 @@ def repos(username: str) -> list[dict]:
                 "pushed_at": r["pushed_at"],
                 "url": r["html_url"],
                 "is_fork": r["fork"],
+                "topics": r.get("topics", []),
             }
             for r in raw
         ]
@@ -53,13 +72,14 @@ def repos(username: str) -> list[dict]:
     return _cached(f"repos:{username}", load)
 
 
-def profile(username: str) -> dict:
+def profile(username: str, token: str | None = None) -> dict:
     def load():
-        u = _get(f"/users/{username}")
+        u = _get(f"/users/{username}", token)
         return {
             "username": u["login"],
             "name": u["name"],
             "bio": u["bio"],
+            "avatar_url": u.get("avatar_url"),
             "public_repos": u["public_repos"],
             "followers": u["followers"],
             "following": u["following"],
@@ -69,24 +89,25 @@ def profile(username: str) -> dict:
     return _cached(f"profile:{username}", load)
 
 
-def summary(username: str) -> dict:
-    rs = repos(username)
+def summary(username: str, token: str | None = None) -> dict:
+    rs = repos(username, token)
     own = [r for r in rs if not r["is_fork"]]
     langs = Counter(r["language"] for r in own if r["language"])
     return {
-        **profile(username),
+        **profile(username, token),
+        "total_stars": sum(r["stars"] for r in own),
         "languages": dict(langs.most_common()),
         "recent_repos": rs[:6],
     }
 
 
-def activity(username: str, days: int = 30) -> dict:
+def activity(username: str, days: int = 30, token: str | None = None) -> dict:
     """Commits per day from the public events feed (GitHub keeps ~90 days)."""
 
     def load():
         events = []
         for page in (1, 2, 3):
-            batch = _get(f"/users/{username}/events/public", {"per_page": 100, "page": page})
+            batch = _get(f"/users/{username}/events/public", token, {"per_page": 100, "page": page})
             events.extend(batch)
             if len(batch) < 100:
                 break

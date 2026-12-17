@@ -1,0 +1,40 @@
+# Production-like stack: the app container + PostgreSQL.
+#
+#   cp .env.example .env      # then fill in ADMIN_PASSWORD, SECRET_KEY, ...
+#   docker compose up --build
+#
+# The site is then at http://localhost:8000. For the zero-setup SQLite
+# version, just run the image on its own (see README).
+
+services:
+  app:
+    build: .
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://personal:personal@db:5432/personal
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: personal
+      POSTGRES_PASSWORD: personal
+      POSTGRES_DB: personal
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U personal -d personal"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata:

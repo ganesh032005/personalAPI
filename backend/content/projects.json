@@ -1,0 +1,33 @@
+[
+  {
+    "name": "Personal API Platform",
+    "slug": "personal-api-platform",
+    "summary": "This website: a FastAPI + React platform with a blog, live GitHub and life stats, an admin console, and an AI assistant that answers questions about me with RAG.",
+    "tags": ["FastAPI", "React", "TypeScript", "SQLAlchemy", "Claude API", "RAG", "Docker"],
+    "repo_url": "https://github.com/ganesh032005/personalAPI",
+    "featured": true,
+    "body": "## What it does\n\n- **Portfolio site** with projects, a Markdown blog and a contact form.\n- **Ask my AI**: a retrieval-augmented assistant. Each question is matched against my profile, projects, posts and stats with a TF-IDF retriever; the best chunks are sent to Claude, and the answer streams back to the browser over Server-Sent Events. Without an API key it falls back to an extractive answer, so it never breaks.\n- **Live dashboard** of GitHub activity and daily numbers (screen time from ActivityWatch, workouts) logged by small scripts.\n- **Admin console** (JWT login) to edit projects and posts, read messages, log metrics and see page-view analytics.\n- **Public JSON API** with OpenAPI docs at `/docs`.\n\n## How it's built\n\n- **Backend:** FastAPI, SQLAlchemy 2 (SQLite locally, PostgreSQL in production), Pydantic, PyJWT, the Anthropic Python SDK.\n- **Frontend:** React 18, TypeScript, Vite, TanStack Query, Chart.js.\n- **Quality:** pytest suite (also run against PostgreSQL in CI), Vitest, Ruff, GitHub Actions.\n- **Delivery:** a multi-stage Docker image that serves the API and the built site from one container."
+  },
+  {
+    "name": "RAG Chatbot",
+    "summary": "Chatbot that answers questions from your own documents using retrieval-augmented generation.",
+    "tags": ["RAG", "LLM", "Python"],
+    "featured": true
+  },
+  {
+    "name": "Multi-Agent Research Assistant",
+    "summary": "LangGraph-based agents that research a topic and write a report.",
+    "tags": ["LangGraph", "Multi-agent", "LLM"],
+    "featured": true
+  },
+  {
+    "name": "Sentiment Analysis API",
+    "summary": "API that classifies the sentiment of text.",
+    "tags": ["NLP", "Sentiment Analysis", "API"]
+  },
+  {
+    "name": "Safe Campus",
+    "summary": "Emergency alert app for campuses (group project, I built the UI).",
+    "tags": ["UI", "Team project"]
+  }
+]
