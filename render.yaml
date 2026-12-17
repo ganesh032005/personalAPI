@@ -1,0 +1,23 @@
+# One-click deploy on Render (https://render.com): New > Blueprint > pick this repo.
+# Uses the Dockerfile and a persistent disk for the SQLite database.
+services:
+  - type: web
+    name: personal-api
+    runtime: docker
+    plan: starter # a persistent disk needs a paid instance; see README for free options
+    healthCheckPath: /api/health
+    disk:
+      name: data
+      mountPath: /app/backend/data
+      sizeGB: 1
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: API_KEY
+        generateValue: true
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false

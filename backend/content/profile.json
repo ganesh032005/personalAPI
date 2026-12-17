@@ -1,0 +1,17 @@
+{
+  "about": {
+    "name": "Ganesh",
+    "tagline": "CS student who likes building things with code and AI",
+    "location": "Tamil Nadu, India",
+    "education": "B.E. Computer Science Engineering, Sethu Institute of Technology (batch 2027)"
+  },
+  "skills": {
+    "languages": ["Java", "Python"],
+    "ai": ["RAG", "LangChain", "LangGraph", "Sentiment Analysis"]
+  },
+  "links": {
+    "github": "https://github.com/ganesh032005"
+  },
+  "interests": ["TODO: add your hobbies"],
+  "fun_facts": ["TODO: add a fun fact about yourself"]
+}
